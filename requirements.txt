@@ -1,0 +1,15 @@
+# selenium-wire's vendored mitmproxy imports pkg_resources, which setuptools
+# removed in v81.  Python 3.12 venvs ship no setuptools at all, so pin it here.
+setuptools<81
+selenium==4.38.0
+selenium-wire==5.1.0
+blinker==1.7.0
+requests==2.32.5
+urllib3==2.5.0
+pyopenssl==25.3.0
+cryptography==46.0.3
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.8
+httpx>=0.27
+pytest>=8.0

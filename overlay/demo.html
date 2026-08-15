@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonar — overlay demo</title>
+<style>
+  /* Demo page styles. The overlay itself is fully styled inside the shadow
+     root by sonar.js (embedded overlay/sonar.css); this block only styles the
+     mock LinkedIn feed, the toolbar, and the queue pill in the light DOM. */
+
+  :root {
+    --color-bg: #0a1128;
+    --color-surface: #131c33;
+    --color-border: #24314f;
+    --color-accent-blue: #2f7bf7;
+    --color-accent-green: #2fe6a0;
+    --color-text: #eef2f8;
+    --color-text-dim: #97a3b8;
+    --color-danger: #ff5470;
+    --font-data: 'IBM Plex Mono', ui-monospace, monospace;
+    --font-prose: 'DM Sans', system-ui, sans-serif;
+    --radius: 10px;
+    --tap: 44px;
+    --gap: 0.75rem;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--color-bg); color: var(--color-text);
+    font-family: var(--font-prose); font-size: 0.95rem; line-height: 1.5;
+  }
+  [hidden] { display: none !important; }
+
+  .demo-topbar {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+    padding: 0.7rem 1rem;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .demo-title { font-weight: 700; font-size: 0.95rem; }
+  .demo-title b { color: var(--color-accent-green); }
+  .demo-sub { font-family: var(--font-data); font-size: 0.66rem; color: var(--color-text-dim); }
+  .demo-spacer { flex: 1; }
+
+  .btn {
+    min-height: var(--tap); padding: 0 1rem;
+    border: 1px solid var(--color-border); border-radius: var(--radius);
+    background: transparent; color: var(--color-text);
+    font-family: var(--font-prose); font-size: 0.9rem; font-weight: 600;
+    cursor: pointer;
+  }
+  .btn:hover { background: var(--color-surface); border-color: var(--color-text-dim); }
+  .btn-primary { background: var(--color-accent-green); color: #06101f; border-color: transparent; }
+  .btn-primary:hover { background: var(--color-accent-green); filter: brightness(1.08); }
+
+  .demo-feed {
+    max-width: 42rem; margin: 0 auto;
+    padding: 1rem 1rem 5rem;
+    display: flex; flex-direction: column; gap: var(--gap);
+  }
+  .demo-feed-note {
+    font-family: var(--font-data); font-size: 0.7rem; color: var(--color-text-dim);
+    border: 1px dashed var(--color-border); border-radius: var(--radius);
+    padding: 0.5rem 0.75rem;
+  }
+
+  /* ── mock LinkedIn card (feed.css subset) ──────────────────────────── */
+  .feed-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 0.85rem 1rem 1rem;
+    display: flex; flex-direction: column;
+  }
+  .feed-card-head { display: flex; align-items: flex-start; gap: var(--gap); }
+  .feed-avatar {
+    flex: none; width: 48px; height: 48px; border-radius: 50%;
+    display: grid; place-items: center;
+    color: #fff; font-weight: 700; font-size: 1rem; letter-spacing: 0.02em;
+    box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 3px var(--color-border);
+  }
+  .feed-card-meta { flex: 1; min-width: 0; }
+  .feed-name-row { display: flex; align-items: baseline; gap: 0.3rem; flex-wrap: wrap; }
+  .feed-name { font-size: 0.98rem; font-weight: 700; }
+  .feed-degree { font-size: 0.75rem; font-weight: 400; color: var(--color-text-dim); }
+  .feed-headline {
+    font-size: 0.82rem; color: var(--color-text-dim);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .feed-card-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; }
+  .feed-time { font-family: var(--font-data); font-size: 0.68rem; color: var(--color-text-dim); padding-top: 0.25rem; }
+  .feed-more {
+    flex: none; min-width: var(--tap); min-height: var(--tap);
+    border: none; background: transparent; cursor: pointer;
+    color: var(--color-text-dim); font-size: 1.2rem; line-height: 1; border-radius: var(--radius);
+  }
+  .feed-more:hover { background: var(--color-border); color: var(--color-text); }
+  .feed-body { margin: 0.7rem 0 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+  .feed-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
+  .feed-tag { font-family: var(--font-data); font-size: 0.78rem; color: var(--color-accent-blue); }
+  .feed-engage {
+    display: flex; margin-top: 0.75rem; padding-top: 0.35rem;
+    border-top: 1px solid var(--color-border);
+  }
+  .feed-act {
+    flex: 1; min-height: var(--tap);
+    display: flex; align-items: center; justify-content: center; gap: 0.35rem;
+    background: transparent; border: none; cursor: default;
+    color: var(--color-text-dim); font-family: var(--font-prose); font-size: 0.82rem; font-weight: 600;
+    border-radius: var(--radius);
+  }
+  .feed-act svg { width: 20px; height: 20px; flex: none; }
+
+  /* ── the Sonar affordance attachFeed() adds to each card (light DOM) ── */
+  .sonar-affordance {
+    align-self: flex-start; margin-top: 0.6rem;
+    border: 1px solid var(--color-accent-green); border-radius: 999px;
+    background: color-mix(in srgb, var(--color-accent-green) 10%, transparent);
+    color: var(--color-accent-green);
+    font-family: var(--font-prose); font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 0.25rem 0.7rem; cursor: pointer;
+  }
+  .sonar-affordance:hover {
+    background: color-mix(in srgb, var(--color-accent-green) 18%, transparent);
+  }
+
+  .demo-queue {
+    position: fixed; left: 1rem; bottom: 1rem; z-index: 90;
+    font-family: var(--font-data); font-size: 0.7rem;
+    padding: 0.4rem 0.7rem; border-radius: 999px;
+    border: 1px solid var(--color-border); background: var(--color-surface);
+    color: var(--color-text-dim); max-width: min(24rem, calc(100vw - 2rem));
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .demo-queue b { color: var(--color-accent-green); }
+</style>
+</head>
+<body>
+
+<header class="demo-topbar">
+  <span class="demo-title">Sonar <b>&#9679;</b></span>
+  <span class="demo-sub">shadow-DOM overlay · demo</span>
+  <span class="demo-spacer"></span>
+  <button id="btn-open" class="btn" type="button">Open Sonar</button>
+  <button id="btn-more" class="btn btn-primary" type="button">Load more posts</button>
+</header>
+
+<main class="demo-feed" id="feed">
+  <p class="demo-feed-note">
+    Mock LinkedIn feed. A <code>MutationObserver</code> watches this container;
+    "Load more posts" appends cards, and a <b>Sonar</b> affordance is attached
+    to each one as it scrolls in. Click a card&#8217;s Sonar pill to open the
+    overlay, or use the toolbar button.
+  </p>
+</main>
+
+<div id="sonar-host"></div>
+<div class="demo-queue" id="queue-pill">bridge <b>queue</b> 0</div>
+<pre id="selftest" class="demo-feed-note" style="display:none"></pre>
+
+<script src="sonar.js"></script>
+<script>
+/* ── embedded mock data (data contracts from PLAYBOOK.md §2 / spec §9) ── */
+
+const PLAYBOOK = {
+  version: 7,
+  parent_version: 6,
+  created_at: '2026-08-15T10:04:11Z',
+  schema: 1,
+  change: {
+    kind: 'outcome',
+    summary: 'Promoted cto/venting/2nd → preferred (11/32 = 34%)',
+    evidence_ref: 'seg-cto-venting',
+  },
+  persona: 'You are an expert GTM agent working a LinkedIn feed. You propose replies with a stated objective and a "why" you can defend. You never send anything — the human presses the keys. You prefer specific questions to pitches, reply within 90 minutes of a post going up, and keep replies under three sentences.',
+  baseline_rate: 0.12,
+  style_rules: [
+    { id: 'sty-1', text: 'Reply within a day', enabled: true, origin: 'seed', source: '', applied: 9, created_version: 1, pinned: false },
+    { id: 'sty-2', text: 'No emoji in the first line', enabled: true, origin: 'seed', source: '', applied: 6, created_version: 1, pinned: false },
+    { id: 'sty-3', text: 'Keep replies under 3 sentences', enabled: true, origin: 'edit_diff', source: 'user cut the draft from 6 sentences to 2', applied: 14, created_version: 4, pinned: false },
+    { id: 'sty-4', text: 'Never open with a question when the post is venting', enabled: true, origin: 'feedback', source: 'user: "don\u2019t interrogate people who are venting"', applied: 3, created_version: 5, pinned: false },
+    { id: 'sty-5', text: 'Avoid sarcasm with C-level', enabled: false, origin: 'feedback', source: 'user: "be less sarcastic with CTOs"', applied: 2, created_version: 6, pinned: true },
+  ],
+  segments: [
+    { id: 'seg-cto-venting', match: { seniority: 'cto', mood: 'venting', degree: '2nd' }, state: 'preferred', state_since_version: 7, evidence: { trials: 32, successes: 11, engagement_sum: 19.0, discards: 4, rate: 0.344, wilson_low: 0.213, wilson_high: 0.492, last_updated_v: 7 } },
+    { id: 'seg-mood-venting', match: { mood: 'venting' }, state: 'preferred', state_since_version: 6, evidence: { trials: 8, successes: 5, engagement_sum: 8.0, discards: 1, rate: 0.625, wilson_low: 0.35, wilson_high: 0.84, last_updated_v: 6 } },
+    { id: 'seg-seniority-cto', match: { seniority: 'cto' }, state: 'exploring', state_since_version: 1, evidence: { trials: 28, successes: 6, engagement_sum: 9.0, discards: 2, rate: 0.214, wilson_low: 0.12, wilson_high: 0.34, last_updated_v: 7 } },
+    { id: 'seg-degree-2nd', match: { degree: '2nd' }, state: 'preferred', state_since_version: 6, evidence: { trials: 19, successes: 7, engagement_sum: 12.0, discards: 1, rate: 0.368, wilson_low: 0.21, wilson_high: 0.55, last_updated_v: 7 } },
+    { id: 'seg-mood-announcement', match: { mood: 'announcement' }, state: 'exploring', state_since_version: 1, evidence: { trials: 9, successes: 2, engagement_sum: 3.0, discards: 1, rate: 0.222, wilson_low: 0.07, wilson_high: 0.5, last_updated_v: 7 } },
+    { id: 'seg-venting-2nd', match: { mood: 'venting', degree: '2nd' }, state: 'preferred', state_since_version: 7, evidence: { trials: 13, successes: 6, engagement_sum: 10.0, discards: 1, rate: 0.462, wilson_low: 0.25, wilson_high: 0.68, last_updated_v: 7 } },
+  ],
+  timing: [
+    { id: 'tim-lt_90m', match: { post_age: 'lt_90m' }, state: 'exploring', state_since_version: 7, evidence: { trials: 41, successes: 9, engagement_sum: 15.0, discards: 3, rate: 0.22, wilson_low: 0.12, wilson_high: 0.36, last_updated_v: 7 } },
+    { id: 'tim-90m_to_6h', match: { post_age: '90m_to_6h' }, state: 'preferred', state_since_version: 6, evidence: { trials: 38, successes: 14, engagement_sum: 24.0, discards: 1, rate: 0.368, wilson_low: 0.25, wilson_high: 0.51, last_updated_v: 7 } },
+    { id: 'tim-gt_6h', match: { post_age: 'gt_6h' }, state: 'exploring', state_since_version: 1, evidence: { trials: 19, successes: 4, engagement_sum: 6.0, discards: 2, rate: 0.211, wilson_low: 0.09, wilson_high: 0.41, last_updated_v: 7 } },
+  ],
+  tactics: [
+    { id: 'tac-specific_question', match: { tactic: 'specific_question' }, state: 'preferred', state_since_version: 5, evidence: { trials: 16, successes: 8, engagement_sum: 13.0, discards: 1, rate: 0.5, wilson_low: 0.32, wilson_high: 0.68, last_updated_v: 7 } },
+    { id: 'tac-insight', match: { tactic: 'insight' }, state: 'exploring', state_since_version: 1, evidence: { trials: 21, successes: 5, engagement_sum: 8.0, discards: 2, rate: 0.238, wilson_low: 0.12, wilson_high: 0.41, last_updated_v: 7 } },
+    { id: 'tac-resource_offer', match: { tactic: 'resource_offer' }, state: 'exploring', state_since_version: 2, evidence: { trials: 14, successes: 6, engagement_sum: 10.0, discards: 2, rate: 0.429, wilson_low: 0.24, wilson_high: 0.64, last_updated_v: 7 } },
+    { id: 'tac-pitch', match: { tactic: 'pitch' }, state: 'avoided', state_since_version: 7, evidence: { trials: 12, successes: 0, engagement_sum: 0.0, discards: 4, rate: 0.0, wilson_low: 0.0, wilson_high: 0.22, last_updated_v: 7 } },
+  ],
+  formats: [
+    { id: 'fmt-le_3_sent', match: { length: 'le_3_sent' }, state: 'preferred', state_since_version: 6, evidence: { trials: 24, successes: 9, engagement_sum: 15.0, discards: 2, rate: 0.375, wilson_low: 0.24, wilson_high: 0.53, last_updated_v: 7 } },
+    { id: 'fmt-4_to_5_sent', match: { length: '4_to_5_sent' }, state: 'exploring', state_since_version: 1, evidence: { trials: 28, successes: 7, engagement_sum: 11.0, discards: 3, rate: 0.25, wilson_low: 0.14, wilson_high: 0.4, last_updated_v: 7 } },
+    { id: 'fmt-gt_5_sent', match: { length: 'gt_5_sent' }, state: 'exploring', state_since_version: 1, evidence: { trials: 22, successes: 3, engagement_sum: 5.0, discards: 2, rate: 0.136, wilson_low: 0.05, wilson_high: 0.31, last_updated_v: 7 } },
+  ],
+  next_actions: [
+    { id: 'na-poster-replied', match: { when: 'poster_replied', do: 'wait_48h_then_connect' }, state: 'preferred', state_since_version: 5, evidence: { trials: 10, successes: 6, engagement_sum: 9.0, discards: 0, rate: 0.6, wilson_low: 0.35, wilson_high: 0.81, last_updated_v: 7 } },
+    { id: 'na-zero-replies', match: { when: 'zero_replies_after_72h', do: 'record_as_failure' }, state: 'exploring', state_since_version: 1, evidence: { trials: 14, successes: 3, engagement_sum: 4.0, discards: 0, rate: 0.214, wilson_low: 0.08, wilson_high: 0.43, last_updated_v: 7 } },
+  ],
+  guardrails: {
+    max_drafts_per_session: 25,
+    author_cooldown_hours: 72,
+    outbound_allowlist: [],
+    require_human_send: true,
+    paused: false,
+  },
+};
+
+const ACTIVITY = [
+  { at: '2026-08-15T14:12:03Z', kind: 'promotion', text: 'PROMOTED mood=venting → preferred   5/8 = 62%  (≥35% at 90%)  baseline 14%', status: 'learned' },
+  { at: '2026-08-15T13:58:11Z', kind: 'sent', text: 'Sent reply to Dana Whitfield on "We shipped the new pipeline today"', status: 'sent' },
+  { at: '2026-08-15T13:57:40Z', kind: 'edited', text: 'Edited Dana\u2019s draft — cut 6 sentences to 2', status: 'learned' },
+  { at: '2026-08-15T13:12:22Z', kind: 'discarded', text: 'Discarded draft for Malik Greene', status: 'discard' },
+  { at: '2026-08-15T11:04:02Z', kind: 'observed', text: 'Comment on Omar Haddad: 2 replies, poster among them', status: 'ok' },
+  { at: '2026-08-15T09:41:17Z', kind: 'observed', text: 'Comment on Priya Rao: 0 replies after 72h — recorded as failure', status: 'failure' },
+  { at: '2026-08-15T09:02:45Z', kind: 'proposed', text: 'Drafted reply to Dana Whitfield (tactic: specific_question)', status: 'pending' },
+  { at: '2026-08-15T08:30:00Z', kind: 'promotion', text: 'AVOIDED tactic=pitch → avoided   0/12 =  0%  (≤22% at 90%)  baseline 12%', status: 'learned' },
+];
+
+const DRAFT = {
+  post_id: 'p1',
+  text: 'Congrats on shipping — the timing question is the part I keep wrestling with. What made you commit to now?',
+  tactic: 'specific_question',
+  objective: 'Get Dana to answer with one concrete reason for shipping now — a reply starts the thread.',
+  rationale: 'Venting-adjacent announcement, 2nd-degree reach: specific questions convert best here (5/8) and sub-3-sentence replies get answered more often (9/24).',
+  target: 'Dana Whitfield — VP Product @ Relay',
+  playbook_version: 7,
+  axes_used: { segment: 'seg-cto-venting', timing: 'tim-lt_90m', tactic: 'tac-specific_question', style_rules: ['sty-1', 'sty-3'] },
+  rules_applied: ['sty-1', 'sty-3'],
+  why_lines: [
+    'segment=seniority=cto, mood=venting, degree=2nd: 11/32 — 34% (≥21% at 90%)',
+    'timing=post_age=lt_90m: 9/41 — 22% (≥12% at 90%)',
+    'tactic=tactic=specific_question: 8/16 — 50% (≥32% at 90%)',
+  ],
+};
+
+/* ── mock feed ─────────────────────────────────────────────────────────── */
+
+const POSTS = [
+  { id: 'p1', name: 'Dana Whitfield', degree: '2nd', headline: 'VP Product @ Relay', time: '32m', hue: 210, text: 'We shipped the new pipeline today. It was brutal — 4 sprints late and I lost a good engineer to a startup. But the throughput numbers are real now and the team is proud of what we got out the door. No big announcement, just wanted to say: if you are in the data-engineering trenches, it does get better.', likes: 184, comments: 23, reposts: 9, tags: ['#datapipeline', '#shipping'] },
+  { id: 'p2', name: 'Malik Greene', degree: '1st', headline: 'Founder @ Northwind Analytics', time: '1h', hue: 280, text: 'Hot take: most AI \u201cagents\u201d are just cron jobs with a nicer API. Prove me wrong in the comments. I will wait. (I run one that emails me my own calendar every morning, so I am allowed to say this.)', likes: 310, comments: 47, reposts: 18, tags: ['#ai', '#agents'] },
+  { id: 'p3', name: 'Priya Rao', degree: '3rd', headline: 'GTM Lead @ Ledgerline', time: '1h', hue: 330, text: 'Closing out Q2 — 8 reps, 41% of quota from inbound, the rest from an outbound motion we rebuilt in February. Happy to share the exact sequence and list sources to anyone building outbound in SaaS.', likes: 96, comments: 31, reposts: 5, tags: ['#gtm', '#sales', '#outbound'] },
+];
+const MORE_POSTS = [
+  { id: 'p4', name: 'Tomas Lindqvist', degree: '2nd', headline: 'CTO @ Cinder', time: '2h', hue: 160, text: 'Spent the afternoon on call #47 about our data pipeline. We do not have 47 problems. We have one problem, and it is that we bought 46 tools instead of hiring one person who cares.', likes: 421, comments: 58, reposts: 22, tags: ['#dbt', '#dataengineering'] },
+  { id: 'p5', name: 'Aisha Bello', degree: '3rd', headline: 'Head of Partnerships @ Quanta', time: '3h', hue: 20, text: 'Asking the community: what is the single biggest blocker to adopting an observability tool inside a 200-person company? Curious where others land before I commit to a write-up.', likes: 72, comments: 29, reposts: 3, tags: ['#observability', '#devtools'] },
+];
+
+const DRAFTS_BY_POST = {
+  p1: DRAFT,
+  p3: {
+    post_id: 'p3',
+    text: 'Would love the exact sequence you rebuilt — especially how you framed the first touch. We are rebuilding outbound now and this is exactly the reference we need.',
+    tactic: 'resource_offer',
+    objective: 'Get Priya to share the sequence in public, making the thread the asset others bookmark.',
+    rationale: 'Announcement with an explicit offer to share: resource_offer asks are converting at 43%. Keep it short — replies under 3 sentences get answered more often.',
+    target: 'Priya Rao — GTM Lead @ Ledgerline',
+    playbook_version: 7,
+    axes_used: { segment: 'seg-mood-announcement', timing: 'tim-90m_to_6h', tactic: 'tac-resource_offer', style_rules: ['sty-1', 'sty-3'] },
+    rules_applied: ['sty-1', 'sty-3'],
+    why_lines: [
+      'segment=mood=announcement: 2/9 — 22% (≥7% at 90%)',
+      'timing=post_age=90m_to_6h: 14/38 — 37% (≥25% at 90%)',
+      'tactic=tactic=resource_offer: 6/14 — 43% (≥24% at 90%)',
+    ],
+  },
+  p4: {
+    post_id: 'p4',
+    text: 'Honestly — the 47th call is the strongest argument for hiring the person who cares. Is the blocker budget or a "tool-first" culture?',
+    tactic: 'insight',
+    objective: 'Get Tomas to name the real blocker, opening a thread about hiring over tooling.',
+    rationale: 'Venting CTO posts respond to validation + a sharp question (11/32 for cto/venting/2nd). Insight tactic samples well here.',
+    target: 'Tomas Lindqvist — CTO @ Cinder',
+    playbook_version: 7,
+    axes_used: { segment: 'seg-cto-venting', timing: 'tim-lt_90m', tactic: 'tac-insight', style_rules: ['sty-3', 'sty-4'] },
+    rules_applied: ['sty-3', 'sty-4'],
+    why_lines: [
+      'segment=seniority=cto, mood=venting, degree=2nd: 11/32 — 34% (≥21% at 90%)',
+      'timing=post_age=lt_90m: 9/41 — 22% (≥12% at 90%)',
+      'tactic=tactic=insight: 5/21 — 24% (≥12% at 90%)',
+    ],
+  },
+};
+
+/* ── feed rendering ────────────────────────────────────────────────────── */
+
+const ICONS = {
+  like: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>',
+  comment: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+  repost: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M15.5 5 19.5 9 15.5 13V11.5H3V6.5h12.5V5Z"/><path fill="currentColor" d="M8.5 11 4.5 15 8.5 19V17.5H21V12.5H8.5V11Z"/></svg>',
+  send: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M22 2 15 22 11 13 2 9 22 2Z"/></svg>',
+};
+
+const initials = (name) => {
+  const parts = String(name).trim().split(/\s+/);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+};
+
+function renderPost(post) {
+  const card = document.createElement('article');
+  card.className = 'feed-card';
+  card.dataset.postId = post.id;
+
+  const head = document.createElement('header');
+  head.className = 'feed-card-head';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'feed-avatar';
+  avatar.style.background = `hsl(${post.hue} 60% 55%)`;
+  avatar.textContent = initials(post.name);
+
+  const meta = document.createElement('div');
+  meta.className = 'feed-card-meta';
+  const nameRow = document.createElement('div');
+  nameRow.className = 'feed-name-row';
+  const name = document.createElement('strong');
+  name.className = 'feed-name';
+  name.textContent = post.name;
+  const degree = document.createElement('span');
+  degree.className = 'feed-degree';
+  degree.textContent = ` · ${post.degree}`;
+  nameRow.append(name, degree);
+  const headline = document.createElement('div');
+  headline.className = 'feed-headline';
+  headline.textContent = post.headline;
+  meta.append(nameRow, headline);
+
+  const side = document.createElement('div');
+  side.className = 'feed-card-side';
+  const time = document.createElement('span');
+  time.className = 'feed-time';
+  time.textContent = post.time;
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'feed-more';
+  more.setAttribute('aria-label', 'More actions');
+  more.textContent = '⋯';
+  side.append(time, more);
+
+  head.append(avatar, meta, side);
+
+  const body = document.createElement('p');
+  body.className = 'feed-body';
+  body.textContent = post.text;
+
+  const tags = document.createElement('div');
+  tags.className = 'feed-tags';
+  for (const tagText of post.tags || []) {
+    const tag = document.createElement('span');
+    tag.className = 'feed-tag';
+    tag.textContent = tagText;
+    tags.append(tag);
+  }
+
+  const engage = document.createElement('footer');
+  engage.className = 'feed-engage';
+  engage.append(
+    engagementBtn('Like', ICONS.like, post.likes),
+    engagementBtn('Comment', ICONS.comment, post.comments),
+    engagementBtn('Repost', ICONS.repost, post.reposts),
+    engagementBtn('Send', ICONS.send, 'Send'),
+  );
+
+  card.append(head, body, tags, engage);
+  return card;
+}
+
+function engagementBtn(label, icon, count) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'feed-act';
+  btn.setAttribute('aria-label', label);
+  btn.innerHTML = icon;
+  const span = document.createElement('span');
+  span.className = 'feed-act-count';
+  span.textContent = String(count);
+  btn.append(span);
+  return btn;
+}
+
+const feed = document.getElementById('feed');
+for (const post of POSTS) feed.appendChild(renderPost(post));
+
+/* ── mount the overlay and attach the feed observer ────────────────────── */
+
+let activeDraft = DRAFT;
+
+function stateObj() {
+  return { playbook: PLAYBOOK, activity: ACTIVITY, draft: activeDraft, badge: 'demo', demo: true };
+}
+
+window.__demo_pb = PLAYBOOK;
+window.__demo_act = ACTIVITY;
+window.__demo_drafts = DRAFTS_BY_POST;
+window.__sonar_demo_set_draft = function (d) {
+  activeDraft = d || null;
+  SonarOverlay.update(stateObj());
+};
+
+SonarOverlay.mount(document.getElementById('sonar-host'));
+SonarOverlay.update(stateObj());
+
+SonarOverlay.attachFeed(feed, {
+  cardSelector: '.feed-card',
+  postId: (card) => card.dataset.postId,
+  onAffordance: (card) => {
+    const d = DRAFTS_BY_POST[card.dataset.postId];
+    activeDraft = d || null;
+    if (d) {
+      SonarOverlay.showDraft(d);
+    } else {
+      SonarOverlay.open();
+    }
+  },
+});
+
+document.getElementById('btn-open').addEventListener('click', () => SonarOverlay.open());
+
+let loadedMore = false;
+document.getElementById('btn-more').addEventListener('click', () => {
+  if (loadedMore) return;
+  loadedMore = true;
+  setTimeout(() => {
+    for (const post of MORE_POSTS) feed.appendChild(renderPost(post));
+  }, 150);
+});
+
+/* ── simulate the Python poll loop: drain __sonar_q, apply, re-render ──── */
+
+const queuePill = document.getElementById('queue-pill');
+
+function findRule(id) {
+  return (PLAYBOOK.style_rules || []).find((r) => r.id === id) || null;
+}
+function findAxis(list, id) {
+  return (PLAYBOOK[list] || []).find((e) => e.id === id) || null;
+}
+function removeRuleById(id) {
+  const rules = PLAYBOOK.style_rules || [];
+  const i = rules.findIndex((r) => r.id === id);
+  if (i >= 0) rules.splice(i, 1);
+}
+function postName(id) {
+  const p = POSTS.concat(MORE_POSTS).find((x) => x.id === id);
+  return p ? p.name : '';
+}
+
+function applyEvent(evt) {
+  switch (evt.type) {
+    case 'toggle_rule': {
+      const r = findRule(evt.rule_id);
+      if (r) r.enabled = evt.enabled;
+      break;
+    }
+    case 'playbook_edit': {
+      if (evt.field === 'style_rules') {
+        if (evt.patch.deleted) {
+          if (evt.patch.rule) {
+            PLAYBOOK.style_rules = PLAYBOOK.style_rules || [];
+            PLAYBOOK.style_rules.push(evt.patch.rule);
+          } else {
+            removeRuleById(evt.rule_id);
+          }
+        } else {
+          const r = findRule(evt.rule_id);
+          if (r) for (const k in evt.patch) if (k !== 'deleted') r[k] = evt.patch[k];
+        }
+      } else {
+        const entry = findAxis(evt.field, evt.axis_id);
+        if (entry) for (const k in evt.patch) entry[k] = evt.patch[k];
+      }
+      break;
+    }
+    case 'send':
+      ACTIVITY.unshift({ at: new Date().toISOString(), kind: 'sent', text: `Sent reply to ${postName(evt.post_id) || evt.post_id}`, status: 'sent' });
+      activeDraft = null;
+      break;
+    case 'edit': {
+      ACTIVITY.unshift({ at: new Date().toISOString(), kind: 'edited', text: `Edited draft${postName(evt.post_id) ? ' for ' + postName(evt.post_id) : ''} — learning from the diff`, status: 'learned' });
+      if (activeDraft && activeDraft.post_id === evt.post_id) activeDraft.text = evt.text;
+      break;
+    }
+    case 'discard':
+      ACTIVITY.unshift({ at: new Date().toISOString(), kind: 'discarded', text: `Discarded draft${postName(evt.post_id) ? ' for ' + postName(evt.post_id) : ''}`, status: 'discard' });
+      activeDraft = null;
+      break;
+    case 'instruct':
+      ACTIVITY.unshift({ at: new Date().toISOString(), kind: 'promotion', text: `feedback queued: "${evt.feedback}"`, status: 'learned' });
+      break;
+  }
+}
+
+function drain() {
+  if (window.__sonar_pause_drain) return;
+  const q = window.__sonar_q || [];
+  let handled = 0;
+  while (q.length) {
+    const evt = q.shift();
+    handled += 1;
+    applyEvent(evt);
+  }
+  if (handled > 0) SonarOverlay.update(stateObj());
+  queuePill.innerHTML = `bridge <b>queue</b> ${q.length}${handled ? ` · last ${handled} drained` : ''}`;
+}
+
+setInterval(drain, 400);
+window.addEventListener('load', drain);
+
+/* Self-test hook for headless verification (sets document.title). */
+window.addEventListener('load', function () {
+  var out = [];
+  try {
+    var root = document.getElementById('sonar-host').shadowRoot;
+    var panels = root ? root.querySelectorAll('.sonar-panel') : [];
+    var overlay = root && root.querySelector('.sonar-overlay');
+    var style = root && root.querySelector('style');
+    var affordances = document.querySelectorAll('.sonar-affordance').length;
+    var evidenceTexts = root ? Array.from(root.querySelectorAll('.sonar-evidence')).map(function (e) { return e.textContent; }) : [];
+    var hasEvidence = evidenceTexts.some(function (t) {
+      return /^\d+\/\d+ — \d+% \(≥\d+% at 90%\)$/.test(t) || /\(≤\d+% at 90%\)$/.test(t);
+    });
+    var apiOk = ['mount', 'attachFeed', 'update', 'showDraft', 'clear'].every(function (f) {
+      return typeof SonarOverlay[f] === 'function';
+    });
+    var whyRows = [];
+    if (root) {
+      var whyToggle = root.querySelector('.sheet-why-toggle');
+      if (whyToggle) whyToggle.click();
+      whyRows = Array.from(root.querySelectorAll('.sheet-why-row')).map(function (r) {
+        var label = r.querySelector('.sheet-why-label');
+        var value = r.querySelector('.sheet-why-value');
+        return (label ? label.textContent : '') + '=' + (value ? value.textContent : '');
+      });
+    }
+    out.push('panels=' + panels.length);
+    out.push('overlay=' + (overlay ? 'yes' : 'no'));
+    out.push('style-in-shadow=' + (style ? 'yes' : 'no'));
+    out.push('affordances=' + affordances);
+    out.push('evidence-ok=' + (hasEvidence ? 'yes' : 'no'));
+    out.push('evidences=' + evidenceTexts.slice(0, 3).join(' | '));
+    out.push('api=' + (apiOk ? 'ok' : 'MISSING'));
+    out.push('queue=' + ((window.__sonar_q || []).length));
+    out.push('why=' + whyRows.join(' || '));
+  } catch (err) {
+    out.push('ERROR: ' + err.message);
+  }
+  document.title = 'SELFTEST ' + out.join(' ');
+  var pre = document.getElementById('selftest');
+  if (pre) { pre.textContent = out.join('\n'); pre.style.display = 'block'; }
+});
+</script>
+</body>
+</html>

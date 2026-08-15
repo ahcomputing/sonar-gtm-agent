@@ -1,0 +1,13 @@
+venv/
+__pycache__/
+*.pyc
+state/
+.pytest_cache/
+*.egg-info/
+bench/out/
+*.log
+
+# Runtime state — Chrome profile holds a live LinkedIn session, and the
+# activity trail / playbook are personal to whoever ran it.
+state/
+sonar-icon.png

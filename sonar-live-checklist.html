@@ -1,0 +1,232 @@
+<meta charset="utf-8">
+<title>Sonar: Live LinkedIn Verification</title>
+<style>
+  :root {
+    --bg: #0a1424;
+    --panel: #101d33;
+    --panel-2: #16273f;
+    --line: #22364f;
+    --ink: #dce6f2;
+    --muted: #8aa0bb;
+    --blue: #35b6ff;
+    --green: #2ee6a0;
+    --amber: #ffb020;
+    --red: #ff5c5c;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 2.5rem 1.25rem 4rem;
+    background: var(--bg); color: var(--ink);
+    font-family: var(--sans); line-height: 1.6;
+  }
+  .wrap { max-width: 60rem; margin: 0 auto; }
+  h1 { font-size: 1.9rem; margin: 0 0 .3rem; letter-spacing: -.02em; }
+  .sub { color: var(--muted); margin: 0 0 2rem; font-size: .95rem; }
+  h2 {
+    font-size: 1.05rem; margin: 2.5rem 0 .9rem; padding-bottom: .5rem;
+    border-bottom: 1px solid var(--line); color: var(--blue);
+    letter-spacing: .02em;
+  }
+  .warn {
+    background: #2a1a10; border: 1px solid #6b4415; border-left: 3px solid var(--amber);
+    padding: 1rem 1.15rem; border-radius: 6px; margin-bottom: 1.5rem;
+  }
+  .warn strong { color: var(--amber); }
+  .note {
+    background: var(--panel); border-left: 3px solid var(--blue);
+    padding: .85rem 1.1rem; border-radius: 6px; margin: 1rem 0;
+    font-size: .93rem; color: var(--muted);
+  }
+  .note b { color: var(--ink); font-weight: 600; }
+  .item {
+    display: flex; gap: .85rem; align-items: flex-start;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: .95rem 1.1rem; margin-bottom: .7rem;
+  }
+  .item.done { opacity: .5; }
+  .item.done .label { text-decoration: line-through; }
+  input[type=checkbox] {
+    appearance: none; flex: 0 0 auto; width: 1.15rem; height: 1.15rem;
+    margin-top: .28rem; border: 2px solid var(--line); border-radius: 4px;
+    background: var(--panel-2); cursor: pointer; position: relative;
+  }
+  input[type=checkbox]:checked { background: var(--green); border-color: var(--green); }
+  input[type=checkbox]:checked::after {
+    content: "✓"; position: absolute; inset: 0; color: #06251a;
+    font-size: .85rem; font-weight: 700; display: grid; place-items: center;
+  }
+  .body { flex: 1; min-width: 0; }
+  .label { font-weight: 600; display: block; margin-bottom: .15rem; }
+  .expect { color: var(--muted); font-size: .9rem; }
+  .expect .eyes { color: var(--amber); font-weight: 600; }
+  pre {
+    font-family: var(--mono); font-size: .82rem; background: #06101d;
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: .7rem .85rem; margin: .6rem 0 0; overflow-x: auto;
+    color: #a9e6ff; white-space: pre; line-height: 1.5;
+  }
+  code { font-family: var(--mono); font-size: .88em; color: var(--green); }
+  .bar {
+    position: sticky; top: 0; z-index: 5; background: rgba(10,20,36,.94);
+    backdrop-filter: blur(6px); border-bottom: 1px solid var(--line);
+    margin: -2.5rem -1.25rem 2rem; padding: .8rem 1.25rem;
+    display: flex; align-items: center; gap: 1rem; font-family: var(--mono);
+    font-size: .85rem;
+  }
+  .track { flex: 1; height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+  .fill { height: 100%; width: 0; background: var(--green); transition: width .25s; }
+  button {
+    font-family: var(--mono); font-size: .78rem; background: transparent;
+    color: var(--muted); border: 1px solid var(--line); border-radius: 5px;
+    padding: .35rem .7rem; cursor: pointer;
+  }
+  button:hover { color: var(--ink); border-color: var(--blue); }
+  footer {
+    margin-top: 3.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: .85rem; display: flex;
+    justify-content: space-between; flex-wrap: wrap; gap: .5rem;
+  }
+  @media (max-width: 34rem) { .bar span.lbl { display: none; } }
+</style>
+
+<div class="wrap">
+  <div class="bar">
+    <span class="lbl">PROGRESS</span>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <span id="count">0 / 0</span>
+    <button onclick="if(confirm('Clear all checkmarks?')){localStorage.removeItem('sonar-live-v1');location.reload()}">reset</button>
+  </div>
+
+  <h1>Sonar: Live LinkedIn Verification</h1>
+  <p class="sub">The one part of the build that needs a human: the real LinkedIn surface. Progress saves in this browser.</p>
+
+  <div class="warn">
+    <strong>Log in by hand, once — and only once.</strong><br>
+    Sonar is propose-only by construction: there is no code path that sends. The agent types a draft into the real
+    comment box and stops. Everything on LinkedIn happens because <i>you</i> pressed Enter. If you ever see a comment
+    appear that you did not send, stop immediately — that is a bug, not a feature.
+  </div>
+
+  <div class="note">
+    <b>Before you start:</b> the overlay reads the feed via the Voyager API responses (the same JSON LinkedIn's front
+    end receives), not by scraping the DOM. The panel lives inside a shadow root, so LinkedIn's stylesheet can't break
+    it. Follow-ups revisit threads hours later — reading your own comment's public thread is observation of your own
+    data.
+  </div>
+
+  <h2>Setup</h2>
+  <div class="note">
+    From the project directory ("AI builder day2madethis PIVOT"). Chrome opens with a persistent profile at
+    <code>state/chrome_profile</code> — your login survives between runs.
+    <pre>./venv/bin/python -m agent.live</pre>
+  </div>
+
+  <div id="list"></div>
+
+  <footer>
+    <span>Sonar build — live surface checklist 1 of 1</span>
+    <span>sonar</span>
+  </footer>
+</div>
+
+<script>
+const TESTS = [
+["Boot", [
+  ["Chrome opens and the Sonar panel appears on the right of the feed",
+   "The overlay is injected after the page loads. If the panel never appears, check the terminal for the injection log line — a LinkedIn DOM change may have moved the feed container selector.",
+   null],
+  ["You are logged in (or the LinkedIn login page is waiting for you)",
+   "The profile is persistent; if you see a login wall, log in by hand once and restart the agent. No credential ever touches the code.",
+   null],
+  ["The panel header shows the 'propose-only' position and the playbook version",
+   "The footer line confirms guardrails are live: session cap 25, author cooldown 72h, kill switch available.",
+   null],
+]],
+["Scoring and drafting", [
+  ["A post in your feed gets a draft card with the reply text and an Objective line",
+   "<span class='eyes'>EYES ON.</span> The draft card is the demo's beat 1. If the card shows '—' for the objective, the LLM fell back to a stub — check the terminal for the fallback note.",
+   null],
+  ["Open 'Why I chose this' — it shows Target (person), Segment, Timing, Tactic, Rules Applied, and Evidence lines",
+   "Every row must be non-empty for a scored post. Evidence lines look like <code>mood=venting: 11/32 — 34% (≥21% at 90%)</code>. An empty row means the scoring explanation didn't reach the overlay.",
+   null],
+  ["The draft text appears typed into LinkedIn's real comment box — and STOPS there",
+   "<span class='eyes'>EYES ON. This is the hinge.</span> The agent types and stops. It must never press Post. If anything sends itself, kill the process immediately.",
+   null],
+]],
+["The human send — edit and trail", [
+  ["Edit the comment in the real box (change a sentence), then press Post yourself",
+   "Your edit is the highest-signal learning channel (edit_diff). The agent watches for the Voyager POST your Enter key fires — it never fires it for you.",
+   null],
+  ["The Activity panel shows 'edited' then 'sent' with the real comment URN",
+   "<span class='eyes'>EYES ON.</span> The URN looks like <code>urn:li:comment:...</code>. This is the machine-readable proof of the closed loop: your keystroke, recorded precisely, including your edits.",
+   null],
+  ["The playbook panel shows the edit's induced style rule (after a short LLM delay)",
+   "The edit_diff channel asks gemma4:26b for the general lesson from your edit. Cosmetic edits (typos) deliberately produce no rule — if you only fixed a typo, expect no change.",
+   null],
+]],
+["Follow-up — the return visit", [
+  ["Leave the process running; at +2h the follow-up queue revisits the thread and records the outcome",
+   "You can force the check by restarting the agent — due follow-ups are drained at the top of the first tick. The Activity panel gets an 'observed' line with reply count.",
+   null],
+  ["If the poster or anyone replied, the playbook version bumps and a promotion line appears",
+   "Promotion lines look like <code>PROMOTED mood=venting → preferred 11/32 = 34% (≥21% at 90%) baseline 12%</code>. That is the self-improvement, made visible.",
+   null],
+]],
+["Guardrails", [
+  ["Toggle the kill switch (pause) in the panel and confirm the agent stops immediately",
+   "The switch is checked at the top of every tick and inside every wait (~200ms granularity) — it must stop now, not after the current action.",
+   null],
+  ["Confirm there is no send call anywhere: no comment can appear without your keystroke",
+   "This is structural, not policy: <code>stage_comment</code> types and stops, <code>confirm_sent</code> only observes the Voyager request your Enter produced. Try to make it send for you — it can't.",
+   null],
+]],
+["Sim check (optional, ~2 min)", [
+  ["Run the bench and open the report",
+   "The learning curve climbs while the control arm stays flat — that gap IS the learning. 3 of 5 ground-truth rules found, 0 of 2 decoys chased.",
+   "./venv/bin/python bench/run.py --hours 48 --seed 42 --arms learning,control --fast\nxdg-open bench/report.html"],
+]],
+];
+
+const KEY = "sonar-live-v1";
+const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+const list = document.getElementById("list");
+let total = 0;
+
+TESTS.forEach(([section, items], si) => {
+  const h = document.createElement("h2");
+  h.textContent = section;
+  list.appendChild(h);
+  items.forEach(([label, expect, cmd], ii) => {
+    const id = `t${si}-${ii}`;
+    total++;
+    const row = document.createElement("div");
+    row.className = "item" + (saved[id] ? " done" : "");
+    row.innerHTML = `
+      <input type="checkbox" id="${id}" ${saved[id] ? "checked" : ""}>
+      <div class="body">
+        <label class="label" for="${id}">${label}</label>
+        ${expect ? `<div class="expect">${expect}</div>` : ""}
+        ${cmd ? `<pre>${cmd.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>` : ""}
+      </div>`;
+    list.appendChild(row);
+  });
+});
+
+function refresh() {
+  const done = Object.values(saved).filter(Boolean).length;
+  document.getElementById("count").textContent = `${done} / ${total}`;
+  document.getElementById("fill").style.width = (done / total * 100) + "%";
+}
+
+list.addEventListener("change", e => {
+  if (e.target.type !== "checkbox") return;
+  saved[e.target.id] = e.target.checked;
+  e.target.closest(".item").classList.toggle("done", e.target.checked);
+  localStorage.setItem(KEY, JSON.stringify(saved));
+  refresh();
+});
+
+refresh();
+</script>

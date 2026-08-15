@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="icon" href="data:,"/>
+<title>Sonar bench — reply rate 30% → 30% · control flat at 30% · 0/5 rules found · 0/2 decoys chased</title>
+<style>
+:root {
+  --bg: #0a1128; --surface: #131c33; --border: #24314f;
+  --green: #2fe6a0; --blue: #2f7bf7; --text: #eef2f8; --dim: #97a3b8;
+  --danger: #ff5470; --warn: #ffc24b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.55 'DM Sans', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
+h1 { font-size: 1.35rem; letter-spacing: .02em; margin: 0 0 .25rem; }
+h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .12em;
+  color: var(--green); margin: 2.4rem 0 .8rem; }
+h3 { margin: 0 0 .35rem; font-size: .95rem; }
+.headline { background: var(--surface); border: 1px solid var(--green);
+  border-radius: 10px; padding: .9rem 1.1rem; margin: 1rem 0 0; }
+.meta { color: var(--dim); font-size: .8rem; margin-top: .4rem; }
+.mono, .ax { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+.ax { font-size: 11px; fill: var(--dim); }
+.card { background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: .8rem 1rem; margin-bottom: .6rem; }
+.note { color: var(--dim); font-size: .85rem; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; font-size: .88rem;
+  min-width: 640px; }
+th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--border);
+  vertical-align: top; }
+th { color: var(--dim); text-transform: uppercase; font-size: .68rem;
+  letter-spacing: .08em; }
+.small { font-size: .78rem; }
+.sub td { border: none; color: var(--dim); padding-top: 0; }
+.ok { color: var(--green); font-weight: 700; }
+.warn { color: var(--warn); font-weight: 700; }
+.dim { color: var(--dim); }
+.bad { color: var(--danger); font-weight: 700; }
+.decoy td { background: rgba(47,123,247,.05); }
+</style>
+</head>
+<body>
+<main>
+<h1>Sonar — learning-curve bench</h1>
+<p class="meta">DRIFT=off · arms=learning,control · fast=True · hours=12 · no_learning=True · seed=42 · ticks_per_hour=6</p>
+<div class="headline mono">reply rate 30% → 30% · control flat at 30% · 0/5 rules found · 0/2 decoys chased</div>
+
+<h2>1 · Reply rate over simulated time</h2>
+<svg viewBox="0 0 860 340" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="reply rate over time"><line x1="56" y1="296.0" x2="840" y2="296.0" stroke="#24314f" stroke-width="1"/><text x="48" y="300.0" text-anchor="end" class="ax">0%</text><line x1="56" y1="241.6" x2="840" y2="241.6" stroke="#24314f" stroke-width="1"/><text x="48" y="245.6" text-anchor="end" class="ax">20%</text><line x1="56" y1="187.2" x2="840" y2="187.2" stroke="#24314f" stroke-width="1"/><text x="48" y="191.2" text-anchor="end" class="ax">40%</text><line x1="56" y1="132.8" x2="840" y2="132.8" stroke="#24314f" stroke-width="1"/><text x="48" y="136.8" text-anchor="end" class="ax">60%</text><line x1="56" y1="78.4" x2="840" y2="78.4" stroke="#24314f" stroke-width="1"/><text x="48" y="82.4" text-anchor="end" class="ax">80%</text><line x1="56" y1="24.0" x2="840" y2="24.0" stroke="#24314f" stroke-width="1"/><text x="48" y="28.0" text-anchor="end" class="ax">100%</text><line x1="70" y1="26" x2="92" y2="26" stroke="#2fe6a0" stroke-width="2.5"/><text x="100" y="30" class="ax" fill="#2fe6a0">learning</text><line x1="212" y1="26" x2="234" y2="26" stroke="#2f7bf7" stroke-width="2.5"/><text x="242" y="30" class="ax" fill="#2f7bf7">control</text><polygon points="68.6,296.0 81.3,296.0 93.9,274.7 106.6,280.3 119.2,257.2 131.9,235.8 144.5,245.3 157.2,252.2 169.8,257.4 182.5,261.5 195.1,261.5 207.7,261.5 220.4,261.5 233.0,243.2 245.7,261.5 258.3,277.4 271.0,261.5 283.6,261.5 296.3,261.5 308.9,261.5 321.5,261.5 334.2,243.2 346.8,261.5 359.5,277.4 372.1,277.4 384.8,277.4 397.4,277.4 410.1,277.4 422.7,277.4 435.4,277.4 448.0,277.4 460.6,289.8 473.3,289.8 485.9,277.4 498.6,277.4 511.2,277.4 523.9,289.8 536.5,277.4 549.2,277.4 561.8,277.4 574.5,261.5 587.1,261.5 599.7,261.5 612.4,277.4 625.0,277.4 637.7,277.4 650.3,277.4 663.0,289.8 675.6,277.4 688.3,261.5 700.9,261.5 713.5,261.5 726.2,243.2 738.8,222.8 751.5,222.8 764.1,222.8 776.8,222.8 789.4,222.8 802.1,222.8 814.7,243.2 827.4,261.5 840.0,261.5 840.0,144.1 827.4,144.1 814.7,119.6 802.1,97.2 789.4,97.2 776.8,97.2 764.1,97.2 751.5,97.2 738.8,97.2 726.2,119.6 713.5,144.1 700.9,144.1 688.3,144.1 675.6,171.1 663.0,201.4 650.3,171.1 637.7,171.1 625.0,171.1 612.4,171.1 599.7,144.1 587.1,144.1 574.5,144.1 561.8,171.1 549.2,171.1 536.5,171.1 523.9,201.4 511.2,171.1 498.6,171.1 485.9,171.1 473.3,201.4 460.6,201.4 448.0,171.1 435.4,171.1 422.7,171.1 410.1,171.1 397.4,171.1 384.8,171.1 372.1,171.1 359.5,171.1 346.8,144.1 334.2,119.6 321.5,144.1 308.9,144.1 296.3,144.1 283.6,144.1 271.0,144.1 258.3,171.1 245.7,144.1 233.0,119.6 220.4,144.1 207.7,144.1 195.1,144.1 182.5,144.1 169.8,132.3 157.2,118.6 144.5,102.7 131.9,84.2 119.2,98.1 106.6,120.9 93.9,93.0 81.3,139.6 68.6,97.4" fill="#2fe6a0" opacity="0.14"/><polyline points="68.6,296.0 81.3,296.0 93.9,205.3 106.6,228.0 119.2,187.2 131.9,160.0 144.5,179.4 157.2,194.0 169.8,205.3 182.5,214.4 195.1,214.4 207.7,214.4 220.4,214.4 233.0,187.2 245.7,214.4 258.3,241.6 271.0,214.4 283.6,214.4 296.3,214.4 308.9,214.4 321.5,214.4 334.2,187.2 346.8,214.4 359.5,241.6 372.1,241.6 384.8,241.6 397.4,241.6 410.1,241.6 422.7,241.6 435.4,241.6 448.0,241.6 460.6,268.8 473.3,268.8 485.9,241.6 498.6,241.6 511.2,241.6 523.9,268.8 536.5,241.6 549.2,241.6 561.8,241.6 574.5,214.4 587.1,214.4 599.7,214.4 612.4,241.6 625.0,241.6 637.7,241.6 650.3,241.6 663.0,268.8 675.6,241.6 688.3,214.4 700.9,214.4 713.5,214.4 726.2,187.2 738.8,160.0 751.5,160.0 764.1,160.0 776.8,160.0 789.4,160.0 802.1,160.0 814.7,187.2 827.4,214.4 840.0,214.4" fill="none" stroke="#2fe6a0" stroke-width="2.5" stroke-linejoin="round"/><polygon points="68.6,296.0 81.3,296.0 93.9,274.7 106.6,280.3 119.2,257.2 131.9,235.8 144.5,245.3 157.2,252.2 169.8,257.4 182.5,261.5 195.1,261.5 207.7,261.5 220.4,261.5 233.0,243.2 245.7,261.5 258.3,277.4 271.0,261.5 283.6,261.5 296.3,261.5 308.9,261.5 321.5,261.5 334.2,243.2 346.8,261.5 359.5,277.4 372.1,277.4 384.8,277.4 397.4,277.4 410.1,277.4 422.7,277.4 435.4,277.4 448.0,277.4 460.6,289.8 473.3,289.8 485.9,277.4 498.6,277.4 511.2,277.4 523.9,289.8 536.5,277.4 549.2,277.4 561.8,277.4 574.5,261.5 587.1,261.5 599.7,261.5 612.4,277.4 625.0,277.4 637.7,277.4 650.3,277.4 663.0,289.8 675.6,277.4 688.3,261.5 700.9,261.5 713.5,261.5 726.2,243.2 738.8,222.8 751.5,222.8 764.1,222.8 776.8,222.8 789.4,222.8 802.1,222.8 814.7,243.2 827.4,261.5 840.0,261.5 840.0,144.1 827.4,144.1 814.7,119.6 802.1,97.2 789.4,97.2 776.8,97.2 764.1,97.2 751.5,97.2 738.8,97.2 726.2,119.6 713.5,144.1 700.9,144.1 688.3,144.1 675.6,171.1 663.0,201.4 650.3,171.1 637.7,171.1 625.0,171.1 612.4,171.1 599.7,144.1 587.1,144.1 574.5,144.1 561.8,171.1 549.2,171.1 536.5,171.1 523.9,201.4 511.2,171.1 498.6,171.1 485.9,171.1 473.3,201.4 460.6,201.4 448.0,171.1 435.4,171.1 422.7,171.1 410.1,171.1 397.4,171.1 384.8,171.1 372.1,171.1 359.5,171.1 346.8,144.1 334.2,119.6 321.5,144.1 308.9,144.1 296.3,144.1 283.6,144.1 271.0,144.1 258.3,171.1 245.7,144.1 233.0,119.6 220.4,144.1 207.7,144.1 195.1,144.1 182.5,144.1 169.8,132.3 157.2,118.6 144.5,102.7 131.9,84.2 119.2,98.1 106.6,120.9 93.9,93.0 81.3,139.6 68.6,97.4" fill="#2f7bf7" opacity="0.14"/><polyline points="68.6,296.0 81.3,296.0 93.9,205.3 106.6,228.0 119.2,187.2 131.9,160.0 144.5,179.4 157.2,194.0 169.8,205.3 182.5,214.4 195.1,214.4 207.7,214.4 220.4,214.4 233.0,187.2 245.7,214.4 258.3,241.6 271.0,214.4 283.6,214.4 296.3,214.4 308.9,214.4 321.5,214.4 334.2,187.2 346.8,214.4 359.5,241.6 372.1,241.6 384.8,241.6 397.4,241.6 410.1,241.6 422.7,241.6 435.4,241.6 448.0,241.6 460.6,268.8 473.3,268.8 485.9,241.6 498.6,241.6 511.2,241.6 523.9,268.8 536.5,241.6 549.2,241.6 561.8,241.6 574.5,214.4 587.1,214.4 599.7,214.4 612.4,241.6 625.0,241.6 637.7,241.6 650.3,241.6 663.0,268.8 675.6,241.6 688.3,214.4 700.9,214.4 713.5,214.4 726.2,187.2 738.8,160.0 751.5,160.0 764.1,160.0 776.8,160.0 789.4,160.0 802.1,160.0 814.7,187.2 827.4,214.4 840.0,214.4" fill="none" stroke="#2f7bf7" stroke-width="2.5" stroke-linejoin="round"/><text x="56" y="326" class="ax">resolved trials (rolling window 10)</text></svg>
+<div class='card'><h3 class='mono'>control — playbook v4</h3><p>observed 62 · proposed 65 · sent 65</p></div><div class='card'><h3 class='mono'>learning — playbook v4</h3><p>observed 62 · proposed 65 · sent 65</p></div>
+
+<h2>2 · Playbook diff — v1 vs final, by axis</h2>
+<p class='note'>No playbook changes (learning arm produced no mutations).</p>
+
+<h2>3 · Ground-truth scorecard</h2>
+<div class="table-wrap"><table><thead><tr><th>rule</th><th>truth</th><th>agent</th><th>verdict</th><th>evidence</th><th>why</th></tr></thead><tbody><tr><td class='mono'>mood</td><td class='mono'>venting 2.2 / announcement 0.35</td><td>exploring / exploring</td><td class='dim'>MISSED</td><td class='mono small'>0/0 — 0% (≥0% at 90%)<br/>0/0 — 0% (≥0% at 90%)</td><td class='small dim'>no data</td></tr><tr><td class='mono'>timing</td><td class='mono'>lt_90m 1.8 / gt_6h 0.4</td><td>exploring / exploring</td><td class='dim'>MISSED</td><td class='mono small'>0/0 — 0% (≥0% at 90%)<br/>0/0 — 0% (≥0% at 90%)</td><td class='small dim'>no data</td></tr><tr><td class='mono'>tactic</td><td class='mono'>specific_question 1.9 / pitch 0.25</td><td>exploring / exploring</td><td class='dim'>MISSED</td><td class='mono small'>0/0 — 0% (≥0% at 90%)<br/>0/0 — 0% (≥0% at 90%)</td><td class='small dim'>no data</td></tr><tr><td class='mono'>length</td><td class='mono'>le_3_sent 1.4 / gt_5_sent 0.5</td><td>exploring / exploring</td><td class='dim'>MISSED</td><td class='mono small'>0/0 — 0% (≥0% at 90%)<br/>0/0 — 0% (≥0% at 90%)</td><td class='small dim'>no data</td></tr><tr><td class='mono'>degree</td><td class='mono'>1st 1.6 / 3rd 0.6</td><td>exploring / exploring</td><td class='dim'>MISSED</td><td class='mono small'>0/0 — 0% (≥0% at 90%)<br/>0/0 — 0% (≥0% at 90%)</td><td class='small dim'>no data</td></tr><tr class='decoy'><td class='mono'>seniority (decoy)</td><td class='mono'>no effect</td><td>all exploring</td><td class='ok'>IGNORED</td><td></td><td class='small dim'></td></tr><tr class='decoy'><td class='mono'>hashtag_count (decoy)</td><td class='mono'>no effect (no axis exists)</td><td>all exploring</td><td class='ok'>IGNORED</td><td></td><td class='small dim'></td></tr></tbody></table></div>
+
+<h2>4 · Verdicts</h2>
+<div class="card"><p>FOUND = true-best preferred AND true-worst avoided ·
+PARTIAL = one of the two · MISSED = both still exploring ·
+WRONG = inverted. Decoys: IGNORED = no value preferred/avoided.</p></div>
+</main>
+</body>
+</html>
